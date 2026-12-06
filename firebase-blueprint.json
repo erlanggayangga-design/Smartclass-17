@@ -1,0 +1,707 @@
+{
+  "entities": {
+    "AdminGrant": {
+      "title": "AdminGrant",
+      "description": "Trusted authorization record granting administrator access to the RFID Attendance System.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the administrator."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Verified administrator email address."
+        },
+        "grantedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "description": "UID of the admin who granted access."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "email", "grantedBy", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private authenticated operator profile containing PII isolated to owner or admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID matching document ID."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "User email address."
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Full display name of the staff or administrator."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "operator"],
+          "description": "Application role. Self-elevation to admin is strictly forbidden in security rules."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the profile was last updated."
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "createdAt", "updatedAt"]
+    },
+    "SchoolClass": {
+      "title": "SchoolClass",
+      "description": "Academic class group used to organize students and filter attendance.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Class name such as X IPA 1 or XII RPL 2."
+        },
+        "gradeLevel": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20,
+          "description": "Grade level label (e.g., X, XI, XII)."
+        },
+        "academicYear": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^[0-9]{4}/[0-9]{4}$",
+          "description": "Academic year formatted as YYYY/YYYY."
+        },
+        "homeroomTeacher": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Name of the homeroom teacher."
+        },
+        "studentCount": {
+          "type": "integer",
+          "description": "Cached count of active students assigned to this class."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the class was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the class was last updated."
+        }
+      },
+      "required": ["name", "gradeLevel", "academicYear", "homeroomTeacher", "studentCount", "createdAt", "updatedAt"]
+    },
+    "Student": {
+      "title": "Student",
+      "description": "Enrolled student linked to a class and an optional active RFID card UID.",
+      "type": "object",
+      "properties": {
+        "nis": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[0-9A-Za-z\\-]+$",
+          "description": "Student identification number (NIS)."
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Full legal name of the student."
+        },
+        "classId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID of the student's class in /classes."
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Denormalized class name for efficient list rendering."
+        },
+        "rfidUid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[0-9A-F]{4,32}$",
+          "description": "Normalized uppercase hexadecimal RFID card UID."
+        },
+        "cardStatus": {
+          "type": "string",
+          "enum": ["active", "inactive", "lost"],
+          "description": "Current operational status of the assigned RFID card."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the student is currently enrolled and active."
+        },
+        "guardianName": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 80,
+          "description": "Optional parent or guardian display name for attendance notifications."
+        },
+        "guardianContact": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 40,
+          "pattern": "^[0-9+\\-\\s]*$",
+          "description": "Optional parent WhatsApp number (e.g. 628123456789) or Telegram Chat ID."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the student record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the student record was last updated."
+        }
+      },
+      "required": ["nis", "fullName", "classId", "className", "rfidUid", "cardStatus", "active", "createdAt", "updatedAt"]
+    },
+    "RfidCard": {
+      "title": "RfidCard",
+      "description": "Uniqueness registry keyed by normalized RFID UID preventing two active students from sharing a card.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[0-9A-F]{4,32}$",
+          "description": "Normalized uppercase hexadecimal UID matching the document ID."
+        },
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Document ID of the student assigned to this card."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "inactive", "lost"],
+          "description": "Card status synchronized with student assignment."
+        },
+        "issuedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the card was registered."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the card status was last updated."
+        }
+      },
+      "required": ["uid", "studentId", "status", "issuedAt", "updatedAt"]
+    },
+    "RfidDevice": {
+      "title": "RfidDevice",
+      "description": "Registered ESP32 + RC522 RFID attendance terminal.",
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique hardware device identifier matching document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "description": "Human-readable terminal name."
+        },
+        "location": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Physical placement such as Gerbang Utama or Gedung B."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["online", "offline"],
+          "description": "Current reported connectivity status."
+        },
+        "firmwareVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "description": "Firmware version running on the ESP32 unit."
+        },
+        "lastSeenAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last heartbeat or scan timestamp reported by the terminal."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the device was registered."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the device metadata was last updated."
+        }
+      },
+      "required": ["deviceId", "name", "location", "status", "firmwareVersion", "lastSeenAt", "createdAt", "updatedAt"]
+    },
+    "DeviceActivityLog": {
+      "title": "DeviceActivityLog",
+      "description": "Audit log entry recorded for an ESP32 RFID device.",
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent device identifier."
+        },
+        "eventType": {
+          "type": "string",
+          "enum": ["scan_accepted", "scan_duplicate", "scan_unknown", "heartbeat", "status_change"],
+          "description": "Category of hardware event."
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Concise event description."
+        },
+        "rfidUid": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32,
+          "description": "Optional scanned UID associated with the event."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the device log."
+        }
+      },
+      "required": ["deviceId", "eventType", "message", "createdAt"]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Daily attendance event captured by an RFID scanner or recorded by an administrator.",
+      "type": "object",
+      "properties": {
+        "studentId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reference to /students/{studentId}."
+        },
+        "studentName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Denormalized student name at scan time."
+        },
+        "nis": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 24,
+          "pattern": "^[0-9A-Za-z\\-]+$",
+          "description": "Denormalized student NIS."
+        },
+        "classId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Reference to /classes/{classId}."
+        },
+        "className": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Denormalized class name."
+        },
+        "rfidUid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[0-9A-F]{4,32}$",
+          "description": "Scanned uppercase hexadecimal RFID UID."
+        },
+        "deviceId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ESP32 device ID that captured the scan."
+        },
+        "deviceName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "description": "Human-readable terminal name."
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Local school calendar date key (YYYY-MM-DD) for indexed date filtering."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["hadir", "terlambat", "izin", "sakit", "belum_hadir"],
+          "description": "Computed or admin-recorded attendance status."
+        },
+        "scannedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the RFID arrival scan or manual entry."
+        },
+        "checkOutAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Optional server timestamp of afternoon RFID check-out scan."
+        },
+        "note": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 200,
+          "description": "Optional administrative note for izin, sakit, or manual adjustment."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the document was created."
+        }
+      },
+      "required": [
+        "studentId",
+        "studentName",
+        "nis",
+        "classId",
+        "className",
+        "rfidUid",
+        "deviceId",
+        "deviceName",
+        "dateKey",
+        "status",
+        "scannedAt",
+        "createdAt"
+      ]
+    },
+    "SchoolSettings": {
+      "title": "SchoolSettings",
+      "description": "Singleton school attendance policy configuration stored at /settings/school.",
+      "type": "object",
+      "properties": {
+        "schoolName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Official school name."
+        },
+        "academicYear": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "pattern": "^[0-9]{4}/[0-9]{4}$",
+          "description": "Active academic year formatted as YYYY/YYYY."
+        },
+        "checkInTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "Daily school start time in 24-hour HH:MM format."
+        },
+        "checkOutTime": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 5,
+          "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+          "description": "Optional earliest afternoon check-out time in 24-hour HH:MM format."
+        },
+        "lateThresholdMinutes": {
+          "type": "integer",
+          "description": "Grace period in minutes after checkInTime before status becomes terlambat (0-180)."
+        },
+        "duplicateScanCooldownSeconds": {
+          "type": "integer",
+          "description": "Minimum cooldown window in seconds between duplicate scans of the same RFID UID (10-3600)."
+        },
+        "timezone": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "description": "IANA timezone identifier (e.g., Asia/Jakarta)."
+        },
+        "webhookEnabled": {
+          "type": "boolean",
+          "description": "Whether parent attendance webhook notifications are enabled."
+        },
+        "webhookProvider": {
+          "type": "string",
+          "enum": ["generic", "telegram", "whatsapp"],
+          "description": "Target parent notification channel format."
+        },
+        "webhookUrl": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 256,
+          "pattern": "^(|https://.{3,248})$",
+          "description": "HTTPS webhook URL for generic JSON or WhatsApp gateway delivery."
+        },
+        "webhookNotifyOnCheckIn": {
+          "type": "boolean",
+          "description": "Send notification when student checks in via RFID."
+        },
+        "webhookNotifyOnCheckOut": {
+          "type": "boolean",
+          "description": "Send notification when student checks out via RFID."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when settings were last updated."
+        },
+        "updatedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the administrator who last updated the settings."
+        }
+      },
+      "required": [
+        "schoolName",
+        "academicYear",
+        "checkInTime",
+        "lateThresholdMinutes",
+        "duplicateScanCooldownSeconds",
+        "timezone",
+        "updatedAt",
+        "updatedBy"
+      ]
+    },
+    "DeviceCredential": {
+      "title": "DeviceCredential",
+      "description": "Hashed bearer token credential for authenticating an ESP32 hardware terminal to Cloud Functions.",
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Hardware device ID matching both document ID and /devices/{deviceId}."
+        },
+        "tokenHash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64,
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "Lowercase hex SHA-256 digest of the device bearer token."
+        },
+        "tokenPrefix": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 16,
+          "description": "Non-secret prefix for admin display and rotation tracking."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether this credential is currently accepted by Cloud Functions."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the admin who issued or rotated the credential."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the credential record was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the credential was last rotated or revoked."
+        }
+      },
+      "required": ["deviceId", "tokenHash", "tokenPrefix", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "SchoolHoliday": {
+      "title": "SchoolHoliday",
+      "description": "School or national holiday date excluded from effective attendance days and alpha counts.",
+      "type": "object",
+      "properties": {
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+          "description": "Calendar date key (YYYY-MM-DD) matching document ID."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Holiday label such as Hari Kemerdekaan or Libur Semester."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["nasional", "sekolah", "ujian"],
+          "description": "Holiday category."
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "UID of the administrator who created the holiday."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when last updated."
+        }
+      },
+      "required": ["dateKey", "name", "category", "createdBy", "createdAt", "updatedAt"]
+    },
+    "UnregisteredScan": {
+      "title": "UnregisteredScan",
+      "description": "Recently tapped unknown RFID card UID captured by an ESP32 terminal for 1-click Tap-to-Enroll.",
+      "type": "object",
+      "properties": {
+        "rfidUid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[0-9A-F]{4,32}$",
+          "description": "Uppercase hexadecimal UID matching document ID."
+        },
+        "deviceId": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ESP32 device ID that captured the unknown card tap."
+        },
+        "deviceName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "description": "Human-readable name of the terminal."
+        },
+        "scanCount": {
+          "type": "integer",
+          "description": "Number of times this unknown card was tapped prior to enrollment."
+        },
+        "lastScannedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the most recent tap."
+        }
+      },
+      "required": ["rfidUid", "deviceId", "deviceName", "scanCount", "lastScannedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminGrant" },
+      "description": "Trusted administrator grant documents keyed by Firebase Auth UID."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated staff and administrator profiles isolated by UID."
+    },
+    "/classes/{classId}": {
+      "schema": { "$ref": "#/entities/SchoolClass" },
+      "description": "School class directory."
+    },
+    "/students/{studentId}": {
+      "schema": { "$ref": "#/entities/Student" },
+      "description": "Student roster with class link and RFID UID assignment."
+    },
+    "/rfid_cards/{cardUid}": {
+      "schema": { "$ref": "#/entities/RfidCard" },
+      "description": "RFID card registry keyed by uppercase hexadecimal UID to guarantee uniqueness."
+    },
+    "/devices/{deviceId}": {
+      "schema": { "$ref": "#/entities/RfidDevice" },
+      "description": "Registered ESP32 + RC522 attendance scanner devices."
+    },
+    "/devices/{deviceId}/logs/{logId}": {
+      "schema": { "$ref": "#/entities/DeviceActivityLog" },
+      "description": "Per-device telemetry and scan activity subcollection."
+    },
+    "/device_credentials/{deviceId}": {
+      "schema": { "$ref": "#/entities/DeviceCredential" },
+      "description": "Hashed ESP32 device API tokens isolated to verified administrators and Cloud Functions."
+    },
+    "/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Daily student attendance scan logs indexed by dateKey and classId."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/SchoolSettings" },
+      "description": "School-wide attendance rules and operational settings."
+    },
+    "/holidays/{dateKey}": {
+      "schema": { "$ref": "#/entities/SchoolHoliday" },
+      "description": "School and national holidays keyed by YYYY-MM-DD."
+    },
+    "/unregistered_scans/{cardUid}": {
+      "schema": { "$ref": "#/entities/UnregisteredScan" },
+      "description": "Live feed of unknown RFID cards tapped at ESP32 readers for Tap-to-Enroll."
+    }
+  }
+}

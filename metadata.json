@@ -1,0 +1,6 @@
+{
+  "name": "RFID Attendance System",
+  "description": "Sistem absensi siswa berbasis ESP32 dan RFID yang terintegrasi dengan Firebase Authentication dan Cloud Firestore untuk operasional administrasi sekolah.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

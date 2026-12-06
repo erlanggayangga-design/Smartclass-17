@@ -1,0 +1,21 @@
+{
+  "name": "rfid-attendance-functions",
+  "private": true,
+  "description": "Firebase Cloud Functions v2 backend for RFID Attendance System (ESP32 + RC522).",
+  "scripts": {
+    "build": "tsc",
+    "serve": "npm run build && firebase emulators:start --only functions",
+    "deploy": "firebase deploy --only functions"
+  },
+  "engines": {
+    "node": "22"
+  },
+  "main": "lib/index.js",
+  "dependencies": {
+    "firebase-admin": "^13.0.2",
+    "firebase-functions": "^6.2.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}
